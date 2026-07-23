@@ -1,0 +1,2 @@
+[console_scripts]
+garage-scanner = garage_scanner.cli:run

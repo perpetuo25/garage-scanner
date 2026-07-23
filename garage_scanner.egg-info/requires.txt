@@ -1,0 +1,4 @@
+pyserial<4.0,>=3.5
+
+[dev]
+pytest<9.0,>=8.0
