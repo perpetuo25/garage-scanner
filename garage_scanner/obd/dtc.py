@@ -42,6 +42,12 @@ def parse_dtc_response(response: str, expected_mode: int = 0x03) -> list[Diagnos
         ) from error
 
     dtc_bytes = response_bytes[mode_index + 1:]
+
+    if len(dtc_bytes) % 2 != 0:
+        raise InvalidOBDResponseError(
+            "The DTC response contains an incomplete DTC byte pair."
+        )
+
     trouble_codes: list[DiagnosticTroubleCode] = []
 
     for index in range(0, len(dtc_bytes) - 1, 2):

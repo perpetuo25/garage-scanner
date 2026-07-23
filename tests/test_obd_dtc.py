@@ -88,3 +88,11 @@ def test_raise_error_for_invalid_hexadecimal_response() -> None:
         match="invalid hexadecimal data",
     ):
         parse_dtc_response("43 ZZ 13")
+
+
+def test_raise_error_for_incomplete_dtc_byte_pair() -> None:
+    with pytest.raises(
+        InvalidOBDResponseError,
+        match="incomplete DTC byte pair",
+    ):
+        parse_dtc_response("43 01")

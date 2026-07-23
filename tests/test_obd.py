@@ -4,10 +4,6 @@ from garage_scanner.obd import (
     OBDResponseError,
     parse_supported_pids,
 )
-from garage_scanner.obd import (
-    OBDResponseError,
-    parse_supported_pids,
-)
 
 
 def test_parse_supported_pids() -> None:
