@@ -7,6 +7,10 @@ from garage_scanner.obd.dtc import (
     parse_stored_dtc_response,
     validate_clear_dtc_response,
 )
+from garage_scanner.obd.freeze_frame import (
+    parse_freeze_frame_dtc,
+    parse_freeze_frame_reading,
+)
 from garage_scanner.obd.live_data import parse_live_data
 from garage_scanner.obd.models import SensorReading
 from garage_scanner.obd.pids import (
@@ -32,6 +36,8 @@ __all__ = [
     "normalize_obd_response",
     "parse_live_data",
     "parse_dtc_response",
+    "parse_freeze_frame_dtc",
+    "parse_freeze_frame_reading",
     "parse_permanent_dtc_response",
     "parse_pending_dtc_response",
     "parse_stored_dtc_response",

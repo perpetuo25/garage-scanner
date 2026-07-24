@@ -9,6 +9,8 @@ from garage_scanner.obd import (
     parse_permanent_dtc_response,
     parse_pending_dtc_response,
     parse_stored_dtc_response,
+    parse_freeze_frame_dtc,
+    parse_freeze_frame_reading,
     parse_live_data,
     validate_clear_dtc_response,
 )
@@ -98,6 +100,43 @@ def read_diagnostic_trouble_codes(adapter: ELM327) -> None:
         service=0x0A,
         parser=parse_permanent_dtc_response,
     )
+
+
+def read_freeze_frame(adapter: ELM327) -> None:
+    """Read and print the DTC and selected PID values from freeze-frame data."""
+
+    print()
+    print("Reading freeze-frame data...")
+    print("-" * 50)
+
+    try:
+        response = adapter.query_pid(0x02, service=0x02)
+        trouble_code = parse_freeze_frame_dtc(response)
+    except TimeoutError:
+        print("Freeze-frame DTC: Timeout")
+        return
+    except Exception as error:
+        print(f"Freeze-frame DTC: Error: {error}")
+        return
+
+    if trouble_code is None:
+        print("No freeze-frame data found.")
+        return
+
+    print(f"Freeze-frame DTC: {trouble_code.code}")
+
+    for pid in DEFAULT_LIVE_DATA_PIDS:
+        definition = get_pid_definition(pid)
+
+        try:
+            response = adapter.query_pid(pid, service=0x02)
+            reading = parse_freeze_frame_reading(response, pid)
+        except TimeoutError:
+            print(f"{definition.name:<30} Timeout")
+        except Exception as error:
+            print(f"{definition.name:<30} Error: {error}")
+        else:
+            print(f"{reading.name:<30} {reading.value} {reading.unit}")
 
 
 def _read_dtc_group(
@@ -190,6 +229,7 @@ def run(arguments: Sequence[str] | None = None) -> None:
 
         read_live_data(adapter)
         read_diagnostic_trouble_codes(adapter)
+        read_freeze_frame(adapter)
 
         if parsed_arguments.clear_dtcs:
             clear_diagnostic_trouble_codes(adapter)

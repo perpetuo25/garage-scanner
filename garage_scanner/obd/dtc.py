@@ -93,14 +93,14 @@ def parse_dtc_response(response: str, expected_mode: int = 0x03) -> list[Diagnos
 
         trouble_codes.append(
             DiagnosticTroubleCode(
-                code=_decode_dtc(first_byte, second_byte),
+                code=decode_dtc_bytes(first_byte, second_byte),
             )
         )
 
     return trouble_codes
 
 
-def _decode_dtc(first_byte: int, second_byte: int) -> str:
+def decode_dtc_bytes(first_byte: int, second_byte: int) -> str:
     """Decode two bytes into a standard five-character DTC."""
 
     system_bits = (first_byte & 0b11000000) >> 6

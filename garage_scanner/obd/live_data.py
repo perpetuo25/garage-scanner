@@ -7,11 +7,17 @@ from garage_scanner.obd.response import extract_response_data
 def parse_live_data(response: str, pid: int) -> SensorReading:
     """Parse a standard Mode 01 live data response."""
 
+    return _parse_sensor_reading(response=response, pid=pid, service=0x01)
+
+
+def _parse_sensor_reading(response: str, pid: int, service: int) -> SensorReading:
+    """Parse a sensor reading returned by an OBD-II service."""
+
     definition = get_pid_definition(pid)
 
     data = extract_response_data(
         response=response,
-        service=0x01,
+        service=service,
         pid=pid,
     )
 
