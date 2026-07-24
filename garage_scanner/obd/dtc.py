@@ -20,6 +20,40 @@ SYSTEM_PREFIXES = {
 }
 
 
+def parse_stored_dtc_response(response: str) -> list[DiagnosticTroubleCode]:
+    """Parse a Mode 03 response containing stored DTCs."""
+
+    return parse_dtc_response(response, expected_mode=0x03)
+
+
+def parse_pending_dtc_response(response: str) -> list[DiagnosticTroubleCode]:
+    """Parse a Mode 07 response containing pending DTCs."""
+
+    return parse_dtc_response(response, expected_mode=0x07)
+
+
+def parse_permanent_dtc_response(response: str) -> list[DiagnosticTroubleCode]:
+    """Parse a Mode 0A response containing permanent DTCs."""
+
+    return parse_dtc_response(response, expected_mode=0x0A)
+
+
+def validate_clear_dtc_response(response: str) -> None:
+    """Validate the positive response to a Mode 04 clear-DTC request."""
+
+    normalized = normalize_response(response)
+
+    if not normalized:
+        raise InvalidOBDResponseError("The clear-DTC response is empty.")
+
+    response_bytes = _parse_hex_bytes(normalized)
+
+    if not response_bytes or any(byte != 0x44 for byte in response_bytes):
+        raise InvalidOBDResponseError(
+            "Expected positive response 44 to the clear-DTC request."
+        )
+
+
 def parse_dtc_response(response: str, expected_mode: int = 0x03) -> list[DiagnosticTroubleCode]:
     """Parse an OBD-II diagnostic trouble code response."""
 
@@ -89,7 +123,7 @@ def _decode_dtc(first_byte: int, second_byte: int) -> str:
 def _parse_hex_bytes(response: str) -> list[int]:
     """Convert a normalized hexadecimal response into integer bytes."""
 
-    compact_response = response.replace(" ", "")
+    compact_response = "".join(response.split())
 
     if len(compact_response) % 2 != 0:
         raise InvalidOBDResponseError(

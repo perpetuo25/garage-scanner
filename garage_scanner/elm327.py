@@ -110,12 +110,17 @@ class ELM327:
 
         return self.query_pid(0x00)
 
+    def query_service(self, service: int) -> str:
+        """Request an OBD-II service that does not include a PID."""
+
+        self._validate_service(service)
+
+        return self.send_command(f"{service:02X}", timeout=5.0)
+
     def query_pid(self, pid: int, service: int = 0x01) -> str:
         """Request a parameter identifier from the vehicle ECU."""
 
-        if not 0 <= service <= 0xFF:
-            raise ValueError(
-                "The OBD-II service must be between 0x00 and 0xFF.")
+        self._validate_service(service)
 
         if not 0 <= pid <= 0xFF:
             raise ValueError("The OBD-II PID must be between 0x00 and 0xFF.")
@@ -123,6 +128,14 @@ class ELM327:
         command = f"{service:02X}{pid:02X}"
 
         return self.send_command(command, timeout=5.0)
+
+    @staticmethod
+    def _validate_service(service: int) -> None:
+        """Validate that an OBD-II service fits in one byte."""
+
+        if not 0 <= service <= 0xFF:
+            raise ValueError(
+                "The OBD-II service must be between 0x00 and 0xFF.")
 
     def initialize(self) -> dict[str, str]:
         """Apply the standard adapter configuration."""

@@ -25,6 +25,30 @@ def test_query_pid_sends_formatted_mode_one_command() -> None:
     assert response == "41057F"
 
 
+def test_query_service_sends_a_service_only_command() -> None:
+    """Send an OBD-II service request that does not include a PID."""
+
+    adapter = create_adapter()
+    adapter.send_command = Mock(return_value="4701710000")
+
+    response = adapter.query_service(0x07)
+
+    adapter.send_command.assert_called_once_with("07", timeout=5.0)
+    assert response == "4701710000"
+
+
+def test_query_service_rejects_an_invalid_service() -> None:
+    """Reject a service number outside the one-byte OBD-II range."""
+
+    adapter = create_adapter()
+
+    with pytest.raises(
+        ValueError,
+        match="The OBD-II service must be between 0x00 and 0xFF.",
+    ):
+        adapter.query_service(0x100)
+
+
 def test_query_pid_accepts_a_custom_service() -> None:
     """Send a PID request using a custom OBD-II service."""
 

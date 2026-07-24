@@ -1,4 +1,12 @@
 from garage_scanner.obd.exceptions import OBDResponseError
+from garage_scanner.obd.dtc import (
+    DiagnosticTroubleCode,
+    parse_dtc_response,
+    parse_permanent_dtc_response,
+    parse_pending_dtc_response,
+    parse_stored_dtc_response,
+    validate_clear_dtc_response,
+)
 from garage_scanner.obd.live_data import parse_live_data
 from garage_scanner.obd.models import SensorReading
 from garage_scanner.obd.pids import (
@@ -15,6 +23,7 @@ from garage_scanner.obd.supported_pids import parse_supported_pids
 
 __all__ = [
     "OBDResponseError",
+    "DiagnosticTroubleCode",
     "PIDDefinition",
     "PID_DEFINITIONS",
     "SensorReading",
@@ -22,5 +31,10 @@ __all__ = [
     "get_pid_definition",
     "normalize_obd_response",
     "parse_live_data",
+    "parse_dtc_response",
+    "parse_permanent_dtc_response",
+    "parse_pending_dtc_response",
+    "parse_stored_dtc_response",
     "parse_supported_pids",
+    "validate_clear_dtc_response",
 ]

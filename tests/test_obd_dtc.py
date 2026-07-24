@@ -2,7 +2,11 @@ import pytest
 
 from garage_scanner.obd.dtc import (
     DiagnosticTroubleCode,
+    validate_clear_dtc_response,
+    parse_permanent_dtc_response,
+    parse_pending_dtc_response,
     parse_dtc_response,
+    parse_stored_dtc_response,
 )
 from garage_scanner.obd.exceptions import InvalidOBDResponseError
 
@@ -15,6 +19,66 @@ def test_parse_single_stored_powertrain_dtc() -> None:
     assert result == [
         DiagnosticTroubleCode(code="P0113"),
     ]
+
+
+def test_parse_stored_dtc_response() -> None:
+    result = parse_stored_dtc_response("43 01 13 00 00")
+
+    assert result == [
+        DiagnosticTroubleCode(code="P0113"),
+    ]
+
+
+def test_parse_pending_dtc_response() -> None:
+    result = parse_pending_dtc_response("47 01 71 00 00")
+
+    assert result == [
+        DiagnosticTroubleCode(code="P0171"),
+    ]
+
+
+def test_parse_permanent_dtc_response() -> None:
+    result = parse_permanent_dtc_response("4A 01 13 00 00")
+
+    assert result == [
+        DiagnosticTroubleCode(code="P0113"),
+    ]
+
+
+def test_raise_error_when_permanent_response_mode_is_missing() -> None:
+    with pytest.raises(
+        InvalidOBDResponseError,
+        match="Expected response mode 4A was not found",
+    ):
+        parse_permanent_dtc_response("47 01 13")
+
+
+def test_validate_clear_dtc_response() -> None:
+    validate_clear_dtc_response("44")
+
+
+def test_raise_error_for_invalid_clear_dtc_response() -> None:
+    with pytest.raises(
+        InvalidOBDResponseError,
+        match="Expected positive response 44",
+    ):
+        validate_clear_dtc_response("43 01 13")
+
+
+def test_parse_compact_pending_dtc_response() -> None:
+    result = parse_pending_dtc_response("4701710000")
+
+    assert result == [
+        DiagnosticTroubleCode(code="P0171"),
+    ]
+
+
+def test_raise_error_when_pending_response_mode_is_missing() -> None:
+    with pytest.raises(
+        InvalidOBDResponseError,
+        match="Expected response mode 47 was not found",
+    ):
+        parse_pending_dtc_response("43 01 71")
 
 
 def test_parse_multiple_stored_dtcs() -> None:

@@ -1,8 +1,16 @@
+import argparse
+from collections.abc import Callable, Sequence
+
 from garage_scanner.elm327 import ELM327
 from garage_scanner.obd import (
+    DiagnosticTroubleCode,
     OBDResponseError,
     get_pid_definition,
+    parse_permanent_dtc_response,
+    parse_pending_dtc_response,
+    parse_stored_dtc_response,
     parse_live_data,
+    validate_clear_dtc_response,
 )
 from garage_scanner.serial_manager import (
     SerialConnectionError,
@@ -65,9 +73,99 @@ def read_live_data(adapter: ELM327) -> None:
             print(f"{definition.name:<30} Error: {error}")
 
 
-def run() -> None:
+def read_diagnostic_trouble_codes(adapter: ELM327) -> None:
+    """Read and print stored, pending, and permanent trouble codes."""
+
+    print()
+    print("Reading diagnostic trouble codes...")
+    print("-" * 50)
+
+    _read_dtc_group(
+        adapter=adapter,
+        label="Stored DTCs",
+        service=0x03,
+        parser=parse_stored_dtc_response,
+    )
+    _read_dtc_group(
+        adapter=adapter,
+        label="Pending DTCs",
+        service=0x07,
+        parser=parse_pending_dtc_response,
+    )
+    _read_dtc_group(
+        adapter=adapter,
+        label="Permanent DTCs",
+        service=0x0A,
+        parser=parse_permanent_dtc_response,
+    )
+
+
+def _read_dtc_group(
+    adapter: ELM327,
+    label: str,
+    service: int,
+    parser: Callable[[str], list[DiagnosticTroubleCode]],
+) -> None:
+    """Read and print the codes returned by one OBD-II service."""
+
+    print(f"{label}:")
+
+    try:
+        codes = parser(adapter.query_service(service))
+    except TimeoutError:
+        print("  Timeout")
+        return
+    except Exception as error:
+        print(f"  Error: {error}")
+        return
+
+    if not codes:
+        print("  No codes found.")
+        return
+
+    for trouble_code in codes:
+        print(f"  {trouble_code.code}")
+
+
+def clear_diagnostic_trouble_codes(adapter: ELM327) -> None:
+    """Clear DTCs only after an explicit console confirmation."""
+
+    print()
+    print("Warning: this clears stored and pending DTCs, freeze-frame data,")
+    print("and resets readiness monitors to not ready.")
+    confirmation = input("Type CLEAR to continue: ")
+
+    if confirmation != "CLEAR":
+        print("DTC clearing cancelled.")
+        return
+
+    try:
+        validate_clear_dtc_response(adapter.query_service(0x04))
+    except TimeoutError:
+        print("DTC clearing timed out.")
+    except Exception as error:
+        print(f"DTC clearing failed: {error}")
+    else:
+        print("DTCs cleared. Readiness monitors are now not ready.")
+
+
+def parse_arguments(arguments: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse command-line options for the development CLI."""
+
+    parser = argparse.ArgumentParser(description="Garage Scanner development CLI")
+    parser.add_argument(
+        "--clear-dtcs",
+        action="store_true",
+        help="Clear stored and pending DTCs after a typed confirmation.",
+    )
+
+    return parser.parse_args(arguments)
+
+
+def run(arguments: Sequence[str] | None = None) -> None:
     """Run the Garage Scanner command-line application."""
 
+    parsed_arguments = parse_arguments(arguments)
     print_header()
 
     serial_manager = SerialManager()
@@ -91,6 +189,10 @@ def run() -> None:
         print()
 
         read_live_data(adapter)
+        read_diagnostic_trouble_codes(adapter)
+
+        if parsed_arguments.clear_dtcs:
+            clear_diagnostic_trouble_codes(adapter)
 
     except SerialDeviceNotFoundError as error:
         print(f"Adapter error: {error}")
