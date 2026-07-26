@@ -1,0 +1,1 @@
+body{margin:auto;max-width:900px;padding:3rem;font:16px system-ui;background:#101719;color:#eaf3ef}h1{font-size:3rem}button{margin:.3rem;padding:.7rem;background:#71d9aa;border:0;border-radius:.4rem}#readings{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.5rem}#readings p{padding:1rem;background:#1c2926;border-radius:.4rem}

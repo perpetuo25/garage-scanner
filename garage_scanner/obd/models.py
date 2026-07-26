@@ -15,3 +15,22 @@ class SensorReading:
         """Return the PID formatted as a two-character hexadecimal value."""
 
         return f"{self.pid:02X}"
+
+
+@dataclass(frozen=True)
+class ReadinessMonitor:
+    """Represent the support and completion state of one OBD monitor."""
+
+    name: str
+    supported: bool
+    complete: bool | None
+
+
+@dataclass(frozen=True)
+class ReadinessStatus:
+    """Represent the OBD readiness status reported by PID 01 or PID 41."""
+
+    mil_on: bool
+    diagnostic_trouble_code_count: int
+    ignition_type: str
+    monitors: tuple[ReadinessMonitor, ...]

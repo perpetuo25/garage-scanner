@@ -4,7 +4,9 @@ from collections.abc import Callable, Sequence
 from garage_scanner.elm327 import ELM327
 from garage_scanner.obd import (
     DiagnosticTroubleCode,
+    NoDataOBDResponseError,
     OBDResponseError,
+    ReadinessStatus,
     get_pid_definition,
     parse_permanent_dtc_response,
     parse_pending_dtc_response,
@@ -12,6 +14,11 @@ from garage_scanner.obd import (
     parse_freeze_frame_dtc,
     parse_freeze_frame_reading,
     parse_live_data,
+    parse_readiness_current_drive,
+    parse_readiness_since_clear,
+    parse_calibration_identifications,
+    parse_calibration_verification_numbers,
+    parse_vehicle_identification_number,
     validate_clear_dtc_response,
 )
 from garage_scanner.serial_manager import (
@@ -139,6 +146,109 @@ def read_freeze_frame(adapter: ELM327) -> None:
             print(f"{reading.name:<30} {reading.value} {reading.unit}")
 
 
+def read_readiness_monitors(adapter: ELM327) -> None:
+    """Read and print readiness status since clearing and for this drive cycle."""
+
+    print()
+    print("Reading readiness monitors...")
+    print("-" * 50)
+    _read_readiness_status(
+        adapter=adapter,
+        pid=0x01,
+        label="Since DTCs were cleared",
+        parser=parse_readiness_since_clear,
+    )
+    _read_readiness_status(
+        adapter=adapter,
+        pid=0x41,
+        label="Current drive cycle",
+        parser=parse_readiness_current_drive,
+    )
+
+
+def _read_readiness_status(
+    adapter: ELM327,
+    pid: int,
+    label: str,
+    parser: Callable[[str], ReadinessStatus],
+) -> None:
+    """Read and print one readiness status response."""
+
+    print(f"{label}:")
+
+    try:
+        status = parser(adapter.query_pid(pid))
+    except TimeoutError:
+        print("  Timeout")
+        return
+    except Exception as error:
+        print(f"  Error: {error}")
+        return
+
+    print(f"  MIL: {'ON' if status.mil_on else 'OFF'}")
+    print(f"  Stored DTC count: {status.diagnostic_trouble_code_count}")
+    print(f"  Ignition type: {status.ignition_type}")
+
+    for monitor in status.monitors:
+        if monitor.supported:
+            state = "Ready" if monitor.complete else "Not ready"
+            print(f"  {monitor.name}: {state}")
+
+
+def read_vehicle_information(adapter: ELM327) -> None:
+    """Read and print standard Mode 09 vehicle identification information."""
+
+    print()
+    print("Reading vehicle information...")
+    print("-" * 50)
+    _read_vehicle_information_item(
+        adapter=adapter,
+        label="VIN",
+        pid=0x02,
+        parser=parse_vehicle_identification_number,
+    )
+    _read_vehicle_information_item(
+        adapter=adapter,
+        label="Calibration ID",
+        pid=0x04,
+        parser=parse_calibration_identifications,
+    )
+    _read_vehicle_information_item(
+        adapter=adapter,
+        label="CVN",
+        pid=0x06,
+        parser=parse_calibration_verification_numbers,
+    )
+
+
+def _read_vehicle_information_item(
+    adapter: ELM327,
+    label: str,
+    pid: int,
+    parser: Callable[[str], str | tuple[str, ...]],
+) -> None:
+    """Read and print a Mode 09 information item."""
+
+    try:
+        value = parser(adapter.query_pid(pid, service=0x09))
+    except TimeoutError:
+        print(f"{label}: Timeout")
+        return
+    except NoDataOBDResponseError:
+        print(f"{label}: Not supported by the vehicle or no data available.")
+        return
+    except Exception as error:
+        print(f"{label}: Error: {error}")
+        return
+
+    if isinstance(value, str):
+        print(f"{label}: {value}")
+        return
+
+    for item in value:
+        print(f"{label}: {item}")
+
+
 def _read_dtc_group(
     adapter: ELM327,
     label: str,
@@ -230,6 +340,8 @@ def run(arguments: Sequence[str] | None = None) -> None:
         read_live_data(adapter)
         read_diagnostic_trouble_codes(adapter)
         read_freeze_frame(adapter)
+        read_readiness_monitors(adapter)
+        read_vehicle_information(adapter)
 
         if parsed_arguments.clear_dtcs:
             clear_diagnostic_trouble_codes(adapter)

@@ -1,6 +1,6 @@
 import re
 
-from garage_scanner.obd.exceptions import OBDResponseError
+from garage_scanner.obd.exceptions import NoDataOBDResponseError, OBDResponseError
 
 
 ELM327_STATUS_MESSAGES = {
@@ -27,6 +27,9 @@ def normalize_obd_response(response: str) -> str:
         if line.strip()
     ]
 
+    if "NO DATA" in lines or "NODATA" in lines:
+        raise NoDataOBDResponseError("The vehicle reported no data for this request.")
+
     hexadecimal_lines: list[str] = []
 
     for line in lines:
@@ -41,6 +44,13 @@ def normalize_obd_response(response: str) -> str:
     normalized_response = "".join(hexadecimal_lines)
 
     if not normalized_response:
+        status_messages = [line for line in lines if line in ELM327_STATUS_MESSAGES]
+
+        if status_messages:
+            raise OBDResponseError(
+                f"The adapter reported status: {status_messages[-1]}."
+            )
+
         raise OBDResponseError(
             "The response does not contain OBD-II hexadecimal data."
         )

@@ -1,6 +1,7 @@
 import pytest
 
 from garage_scanner.obd import (
+    NoDataOBDResponseError,
     OBDResponseError,
     extract_response_data,
     normalize_obd_response,
@@ -25,11 +26,18 @@ def test_normalize_obd_response_accepts_compact_data() -> None:
     assert normalized == "4100BF9FB910"
 
 
-def test_normalize_obd_response_raises_without_hexadecimal_data() -> None:
-    """Raise an error when the adapter does not return OBD-II data."""
+def test_normalize_obd_response_raises_when_vehicle_reports_no_data() -> None:
+    """Preserve the vehicle no-data response as a specific exception."""
 
-    with pytest.raises(OBDResponseError):
+    with pytest.raises(NoDataOBDResponseError, match="vehicle reported no data"):
         normalize_obd_response("NO DATA")
+
+
+def test_normalize_obd_response_preserves_adapter_status_messages() -> None:
+    """Report adapter status messages instead of a generic hexadecimal error."""
+
+    with pytest.raises(OBDResponseError, match="CAN ERROR"):
+        normalize_obd_response("CAN ERROR")
 
 
 def test_normalize_obd_response_raises_for_incomplete_byte() -> None:

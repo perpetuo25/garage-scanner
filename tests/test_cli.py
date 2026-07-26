@@ -5,6 +5,8 @@ from garage_scanner.cli import (
     parse_arguments,
     read_diagnostic_trouble_codes,
     read_freeze_frame,
+    read_readiness_monitors,
+    read_vehicle_information,
 )
 
 
@@ -132,3 +134,58 @@ def test_read_freeze_frame_stops_when_no_frame_is_available(capsys: object) -> N
 
     assert "No freeze-frame data found." in capsys.readouterr().out
     adapter.query_pid.assert_called_once_with(0x02, service=0x02)
+
+
+def test_read_readiness_monitors_displays_both_readiness_statuses(
+    capsys: object,
+) -> None:
+    adapter = Mock()
+    adapter.query_pid.side_effect = [
+        "41 01 81 07 65 40",
+        "41 41 00 07 01 00",
+    ]
+
+    read_readiness_monitors(adapter)
+
+    output = capsys.readouterr().out
+    assert "Since DTCs were cleared" in output
+    assert "MIL: ON" in output
+    assert "Oxygen sensor heater" in output
+    assert "Not ready" in output
+    assert "Current drive cycle" in output
+    assert adapter.query_pid.call_args_list == [call(0x01), call(0x41)]
+
+
+def test_read_vehicle_information_displays_standard_mode_nine_values(
+    capsys: object,
+) -> None:
+    adapter = Mock()
+    adapter.query_pid.side_effect = [
+        "49 02 01 31 48 47 43 4D 38 32 36 33 33 41 30 30 34 33 35 32",
+        "49 04 01 43 41 4C 49 42 52 41 54 49 4F 4E 2D 49 44 31",
+        "49 06 01 12 34 56 78",
+    ]
+
+    read_vehicle_information(adapter)
+
+    output = capsys.readouterr().out
+    assert "VIN: 1HGCM82633A004352" in output
+    assert "Calibration ID: CALIBRATION-ID1" in output
+    assert "CVN: 12345678" in output
+    assert adapter.query_pid.call_args_list == [
+        call(0x02, service=0x09),
+        call(0x04, service=0x09),
+        call(0x06, service=0x09),
+    ]
+
+
+def test_read_vehicle_information_reports_when_mode_nine_is_unavailable(
+    capsys: object,
+) -> None:
+    adapter = Mock()
+    adapter.query_pid.side_effect = ["NO DATA", "NO DATA", "NO DATA"]
+
+    read_vehicle_information(adapter)
+
+    output = capsys.readouterr().out
+    assert output.count("Not supported by the vehicle or no data available.") == 3
