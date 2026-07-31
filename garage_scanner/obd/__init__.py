@@ -12,7 +12,16 @@ from garage_scanner.obd.freeze_frame import (
     parse_freeze_frame_reading,
 )
 from garage_scanner.obd.live_data import parse_live_data
-from garage_scanner.obd.models import ReadinessMonitor, ReadinessStatus, SensorReading
+from garage_scanner.obd.models import (
+    OxygenSensorReading,
+    ReadinessMonitor,
+    ReadinessStatus,
+    SensorReading,
+)
+from garage_scanner.obd.oxygen_sensors import (
+    CONVENTIONAL_OXYGEN_SENSOR_LOCATIONS,
+    parse_conventional_oxygen_sensor,
+)
 from garage_scanner.obd.pids import (
     PID_DEFINITIONS,
     PIDDefinition,
@@ -40,6 +49,8 @@ __all__ = [
     "DiagnosticTroubleCode",
     "PIDDefinition",
     "PID_DEFINITIONS",
+    "CONVENTIONAL_OXYGEN_SENSOR_LOCATIONS",
+    "OxygenSensorReading",
     "ReadinessMonitor",
     "ReadinessStatus",
     "SensorReading",
@@ -47,6 +58,7 @@ __all__ = [
     "get_pid_definition",
     "normalize_obd_response",
     "parse_live_data",
+    "parse_conventional_oxygen_sensor",
     "parse_dtc_response",
     "parse_calibration_identifications",
     "parse_calibration_verification_numbers",

@@ -1,1 +1,85 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Garage Scanner</title><link rel="stylesheet" href="/static/styles.css"></head><body><main><p>LOCAL OBD-II DIAGNOSTICS</p><h1>Garage Scanner</h1><p id="state">Checking scanner status…</p><button id="connect">Connect adapter</button><button id="disconnect">Disconnect</button><button id="monitor">Start monitoring</button><h2>Live data</h2><div id="readings">Connect an adapter to begin.</div></main><script src="/static/app.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Garage Scanner</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navegación principal">
+        <a class="brand" href="#summary" data-view-link="summary">
+          <span class="brand-mark">GS</span>
+          <span>Garage <strong>Scanner</strong></span>
+        </a>
+        <nav class="navigation">
+          <button class="nav-link is-active" data-view-link="summary">Resumen</button>
+          <button class="nav-link" data-view-link="live-data">Datos en vivo</button>
+          <button class="nav-link" data-view-link="dtcs">Códigos DTC</button>
+        </nav>
+        <div class="adapter-status">
+          <span id="connection-dot" class="status-dot" aria-hidden="true"></span>
+          <div><small>Adaptador</small><strong id="state">Comprobando estado…</strong></div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <div><p class="eyebrow">DIAGNÓSTICO OBD-II LOCAL</p><h1 id="view-title">Resumen</h1></div>
+          <div class="connection-actions">
+            <button id="connect" class="button button-primary">Conectar adaptador</button>
+            <button id="disconnect" class="button button-secondary">Desconectar</button>
+          </div>
+        </header>
+
+        <section id="summary" class="view is-active" aria-labelledby="view-title">
+          <div class="hero-card">
+            <p class="eyebrow">PRIMER PASO</p>
+            <h2>Conecta el adaptador para empezar a diagnosticar.</h2>
+            <p>Los datos se procesan de forma local. No se borra ni modifica nada del vehículo al leer información.</p>
+            <button id="summary-connect" class="button button-primary">Buscar y conectar</button>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card"><span>01</span><h2>Datos en vivo</h2><p>Monitorea los sensores seleccionados durante la sesión.</p></article>
+            <article class="feature-card"><span>02</span><h2>Códigos DTC</h2><p>Consulta códigos almacenados, pendientes y permanentes.</p></article>
+            <article class="feature-card"><span>03</span><h2>Próximamente</h2><p>Readiness, freeze frame, sesiones y métricas históricas.</p></article>
+          </div>
+        </section>
+
+        <section id="live-data" class="view" hidden>
+          <div class="section-heading"><div><p class="eyebrow">MONITOREO</p><h2>Datos en vivo</h2><p>Elige qué sensores mostrar y comienza la lectura continua.</p></div><button id="monitor" class="button button-primary">Iniciar monitoreo</button></div>
+          <div class="sensor-picker" aria-label="Sensores de datos en vivo">
+            <label><input type="checkbox" data-live-pid="4" checked> Carga del motor</label>
+            <label><input type="checkbox" data-live-pid="5" checked> Temperatura de refrigerante</label>
+            <label><input type="checkbox" data-live-pid="12" checked> RPM</label>
+            <label><input type="checkbox" data-live-pid="13" checked> Velocidad</label>
+            <label><input type="checkbox" data-live-pid="15" checked> Temperatura de admisión</label>
+            <label><input type="checkbox" data-live-pid="16" checked> Flujo MAF</label>
+            <label><input type="checkbox" data-live-pid="17" checked> Acelerador</label>
+          </div>
+          <div id="readings" class="readings empty-state">Conecta un adaptador y elige “Iniciar monitoreo”.</div>
+
+          <div class="oxygen-section">
+            <div><p class="eyebrow">SENSORES DE OXÍGENO</p><h2>Lectura puntual</h2><p>Solo sensores convencionales (narrowband). Se muestran voltaje y ajuste corto de combustible.</p></div>
+            <div class="sensor-picker compact">
+              <label><input type="checkbox" data-oxygen-pid="20"> Banco 1, sensor 1</label>
+              <label><input type="checkbox" data-oxygen-pid="21"> Banco 1, sensor 2</label>
+              <label><input type="checkbox" data-oxygen-pid="24"> Banco 2, sensor 1</label>
+              <label><input type="checkbox" data-oxygen-pid="25"> Banco 2, sensor 2</label>
+            </div>
+            <button id="read-oxygen" class="button button-secondary">Leer sensores seleccionados</button>
+            <div id="oxygen-readings" class="readings"></div>
+          </div>
+        </section>
+
+        <section id="dtcs" class="view" hidden>
+          <div class="section-heading"><div><p class="eyebrow">DIAGNÓSTICO</p><h2>Códigos DTC</h2><p>Consulta los códigos reportados por la computadora del vehículo.</p></div><button id="read-dtcs" class="button button-primary">Leer códigos</button></div>
+          <div id="dtcs-content" class="dtc-results empty-state">Aún no se han leído códigos.</div>
+          <div class="safety-card"><div><p class="eyebrow">ACCIÓN CON EFECTO EN EL VEHÍCULO</p><h2>Borrar códigos DTC</h2><p>Esto borra códigos almacenados y pendientes, elimina el freeze frame y reinicia los monitores de readiness.</p></div><button id="clear-dtcs" class="button button-danger">Borrar códigos</button></div>
+        </section>
+      </main>
+    </div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

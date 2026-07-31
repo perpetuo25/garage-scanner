@@ -33,11 +33,25 @@ class SensorReadingResponse(BaseModel):
     unit: str
 
 
+class OxygenSensorReadingResponse(BaseModel):
+    """Represent a conventional oxygen-sensor reading returned by the API."""
+
+    pid: int
+    bank: int
+    sensor: int
+    name: str
+    voltage: float
+    short_term_fuel_trim: float
+
+
 class LiveDataStreamRequest(BaseModel):
     """Configure the PID selection and interval of a live-data stream."""
 
     pids: list[int]
     interval: float = 0.5
+
+class ClearDtcRequest(BaseModel):
+    confirmation: str
 
 
 def create_app(scanner_service: ScannerService | None = None) -> FastAPI:
@@ -103,6 +117,55 @@ def create_app(scanner_service: ScannerService | None = None) -> FastAPI:
             )
             for reading in readings
         ]
+
+    @app.get(
+        "/api/oxygen-sensors",
+        response_model=list[OxygenSensorReadingResponse],
+    )
+    def get_oxygen_sensors(
+        request: Request,
+        pids: list[int] = Query(min_length=1),
+    ) -> list[OxygenSensorReadingResponse]:
+        """Return selected conventional oxygen-sensor readings."""
+
+        service = _get_scanner_service(request)
+
+        try:
+            readings = service.read_conventional_oxygen_sensors(pids)
+        except Exception as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
+        return [
+            OxygenSensorReadingResponse(
+                pid=reading.pid,
+                bank=reading.bank,
+                sensor=reading.sensor,
+                name=reading.name,
+                voltage=reading.voltage,
+                short_term_fuel_trim=reading.short_term_fuel_trim,
+            )
+            for reading in readings
+        ]
+
+    @app.get("/api/dtcs")
+    def get_dtcs(request: Request) -> dict[str, list[str]]:
+        service = _get_scanner_service(request)
+        try:
+            groups = service.read_diagnostic_trouble_codes()
+        except Exception as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        return {name: [dtc.code for dtc in codes] for name, codes in groups.items()}
+
+    @app.post("/api/dtcs/clear", response_model=ScannerStatusResponse)
+    def clear_dtcs(request: Request, body: ClearDtcRequest) -> ScannerStatusResponse:
+        if body.confirmation != "CLEAR":
+            raise HTTPException(status_code=400, detail="Explicit CLEAR confirmation is required.")
+        service = _get_scanner_service(request)
+        try:
+            service.clear_diagnostic_trouble_codes()
+        except Exception as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        return ScannerStatusResponse(state=service.state.value)
 
     @app.websocket("/ws/live-data")
     async def stream_live_data(websocket: WebSocket) -> None:

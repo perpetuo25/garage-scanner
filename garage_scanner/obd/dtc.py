@@ -46,7 +46,7 @@ def validate_clear_dtc_response(response: str) -> None:
     if not normalized:
         raise InvalidOBDResponseError("The clear-DTC response is empty.")
 
-    response_bytes = _parse_hex_bytes(normalized)
+    response_bytes = _parse_hex_bytes(_normalize_dtc_response(response))
 
     if not response_bytes or any(byte != 0x44 for byte in response_bytes):
         raise InvalidOBDResponseError(
@@ -65,7 +65,11 @@ def parse_dtc_response(response: str, expected_mode: int = 0x03) -> list[Diagnos
     if normalized in {"NO DATA", "NODATA"}:
         return []
 
-    response_bytes = _parse_hex_bytes(normalized)
+    normalized_response = _normalize_dtc_response(response)
+    if normalized_response.upper() in {"NO DATA", "NODATA"}:
+        return []
+
+    response_bytes = _parse_hex_bytes(normalized_response)
     expected_response_mode = expected_mode + 0x40
 
     try:
@@ -139,3 +143,13 @@ def _parse_hex_bytes(response: str) -> list[int]:
         raise InvalidOBDResponseError(
             f"The DTC response contains invalid hexadecimal data: {response}"
         ) from error
+
+
+def _normalize_dtc_response(response: str) -> str:
+    """Remove ELM327 search status lines without masking malformed DTC data."""
+
+    return "\n".join(
+        line
+        for line in normalize_response(response).splitlines()
+        if line.upper() not in {"SEARCHING", "SEARCHING..."}
+    )

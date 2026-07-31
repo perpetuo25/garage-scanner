@@ -77,6 +77,26 @@ def test_live_data_endpoint_requires_a_ready_scanner() -> None:
     assert response.json()["detail"] == "The scanner is not ready."
 
 
+def test_oxygen_sensors_endpoint_returns_selected_sensor_readings() -> None:
+    service = ScannerService(serial_manager=Mock())
+    service.state = ScannerState.READY
+    service.adapter = Mock()
+    service.adapter.query_pid.return_value = "41148080"
+    client = TestClient(create_app(service))
+
+    response = client.get("/api/oxygen-sensors", params=[("pids", "20")])
+
+    assert response.status_code == 200
+    assert response.json() == [{
+        "pid": 20,
+        "bank": 1,
+        "sensor": 1,
+        "name": "Oxygen sensor bank 1, sensor 1",
+        "voltage": 0.64,
+        "short_term_fuel_trim": 0.0,
+    }]
+
+
 def test_live_data_websocket_streams_selected_readings() -> None:
     service = ScannerService(serial_manager=Mock())
     service.state = ScannerState.READY
@@ -94,3 +114,14 @@ def test_live_data_websocket_streams_selected_readings() -> None:
         "value": 750.0,
         "unit": "rpm",
     }]}
+
+
+def test_dtc_endpoint_reads_and_clears_codes_after_confirmation() -> None:
+    service = ScannerService(serial_manager=Mock())
+    service.state = ScannerState.READY
+    service.adapter = Mock()
+    service.adapter.query_service.side_effect = ["4301130000", "NO DATA", "NO DATA", "44"]
+    client = TestClient(create_app(service))
+
+    assert client.get("/api/dtcs").json() == {"stored": ["P0113"], "pending": [], "permanent": []}
+    assert client.post("/api/dtcs/clear", json={"confirmation": "CLEAR"}).status_code == 200

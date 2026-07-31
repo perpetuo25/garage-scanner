@@ -18,6 +18,29 @@ class SensorReading:
 
 
 @dataclass(frozen=True)
+class OxygenSensorReading:
+    """Represent a conventional oxygen-sensor OBD-II reading."""
+
+    pid: int
+    bank: int
+    sensor: int
+    voltage: float
+    short_term_fuel_trim: float
+
+    @property
+    def name(self) -> str:
+        """Return the standard oxygen-sensor location name."""
+
+        return f"Oxygen sensor bank {self.bank}, sensor {self.sensor}"
+
+    @property
+    def pid_hex(self) -> str:
+        """Return the PID formatted as a two-character hexadecimal value."""
+
+        return f"{self.pid:02X}"
+
+
+@dataclass(frozen=True)
 class ReadinessMonitor:
     """Represent the support and completion state of one OBD monitor."""
 

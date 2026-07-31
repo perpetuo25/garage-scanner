@@ -4,7 +4,13 @@ from threading import RLock
 
 from garage_scanner.elm327 import ELM327
 from garage_scanner.obd.live_data import parse_live_data
-from garage_scanner.obd.models import SensorReading
+from garage_scanner.obd.models import OxygenSensorReading, SensorReading
+from garage_scanner.obd.oxygen_sensors import parse_conventional_oxygen_sensor
+from garage_scanner.obd.dtc import (
+    DiagnosticTroubleCode, parse_pending_dtc_response,
+    parse_permanent_dtc_response, parse_stored_dtc_response,
+    validate_clear_dtc_response,
+)
 from garage_scanner.serial_manager import SerialDevice, SerialManager
 
 
@@ -76,3 +82,36 @@ class ScannerService:
                 parse_live_data(self.adapter.query_pid(pid), pid)
                 for pid in pids
             ]
+
+    def read_conventional_oxygen_sensors(
+        self,
+        pids: list[int],
+    ) -> list[OxygenSensorReading]:
+        """Query selected conventional oxygen-sensor PIDs."""
+
+        with self._command_lock:
+            if self.state is not ScannerState.READY or self.adapter is None:
+                raise RuntimeError("The scanner is not ready.")
+
+            return [
+                parse_conventional_oxygen_sensor(self.adapter.query_pid(pid), pid)
+                for pid in pids
+            ]
+
+    def read_diagnostic_trouble_codes(self) -> dict[str, list[DiagnosticTroubleCode]]:
+        """Read stored, pending, and permanent DTCs from the ready adapter."""
+        with self._command_lock:
+            if self.state is not ScannerState.READY or self.adapter is None:
+                raise RuntimeError("The scanner is not ready.")
+            return {
+                "stored": parse_stored_dtc_response(self.adapter.query_service(0x03)),
+                "pending": parse_pending_dtc_response(self.adapter.query_service(0x07)),
+                "permanent": parse_permanent_dtc_response(self.adapter.query_service(0x0A)),
+            }
+
+    def clear_diagnostic_trouble_codes(self) -> None:
+        """Clear stored and pending DTCs after the API confirms user intent."""
+        with self._command_lock:
+            if self.state is not ScannerState.READY or self.adapter is None:
+                raise RuntimeError("The scanner is not ready.")
+            validate_clear_dtc_response(self.adapter.query_service(0x04))

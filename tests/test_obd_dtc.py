@@ -21,6 +21,12 @@ def test_parse_single_stored_powertrain_dtc() -> None:
     ]
 
 
+def test_parse_stored_dtc_response_ignores_adapter_searching_status() -> None:
+    result = parse_stored_dtc_response("SEARCHING...\n4301130000")
+
+    assert result == [DiagnosticTroubleCode(code="P0113")]
+
+
 def test_parse_stored_dtc_response() -> None:
     result = parse_stored_dtc_response("43 01 13 00 00")
 
@@ -134,6 +140,12 @@ def test_ignore_empty_dtc_bytes() -> None:
 
 def test_return_empty_list_when_adapter_returns_no_data() -> None:
     result = parse_dtc_response("NO DATA")
+
+    assert result == []
+
+
+def test_return_empty_list_when_adapter_searches_then_returns_no_data() -> None:
+    result = parse_dtc_response("SEARCHING...\nNO DATA")
 
     assert result == []
 
