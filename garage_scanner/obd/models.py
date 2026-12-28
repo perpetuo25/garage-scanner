@@ -24,8 +24,13 @@ class OxygenSensorReading:
     pid: int
     bank: int
     sensor: int
-    voltage: float
-    short_term_fuel_trim: float
+    voltage: float | None
+    short_term_fuel_trim: float | None
+    status: str = "available"
+    raw_response: str | None = None
+    error: str | None = None
+    location_confirmed: bool | None = None
+    presence_response: str | None = None
 
     @property
     def name(self) -> str:
@@ -57,3 +62,21 @@ class ReadinessStatus:
     diagnostic_trouble_code_count: int
     ignition_type: str
     monitors: tuple[ReadinessMonitor, ...]
+
+
+@dataclass(frozen=True)
+class VehicleInformation:
+    """Represent standard Mode 09 vehicle information when it is available."""
+
+    vin: str | None
+    calibration_ids: tuple[str, ...]
+    calibration_verification_numbers: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class AdapterDiagnostics:
+    """Represent adapter identity and the active vehicle communication protocol."""
+
+    adapter_identity: str
+    protocol_description: str
+    protocol_number: str

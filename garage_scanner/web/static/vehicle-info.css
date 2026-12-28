@@ -1,0 +1,83 @@
+.vehicle-information-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.vehicle-information-card {
+  display: grid;
+  gap: 0.55rem;
+  min-height: 8.5rem;
+  padding: 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 8px 18px var(--shadow);
+}
+
+.vehicle-information-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vehicle-information-card strong {
+  align-self: center;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 1.05rem;
+}
+
+.vehicle-information-card strong.is-unavailable {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.vehicle-information-note {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.advanced-compatibility-card {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 8px 18px var(--shadow);
+}
+
+.advanced-compatibility-card h2 {
+  margin-bottom: 0.35rem;
+  font-size: 1.2rem;
+}
+
+.advanced-compatibility-card p:not(.eyebrow) {
+  margin-bottom: 0;
+  color: var(--muted);
+}
+
+.advanced-compatibility-card > .button {
+  justify-self: start;
+}
+
+.adapter-diagnostics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.8rem;
+}
+
+.adapter-diagnostics-grid .vehicle-information-card {
+  min-height: 6.75rem;
+  padding: 1rem;
+}
+
+.advanced-compatibility-note {
+  font-size: 0.88rem;
+}

@@ -141,3 +141,18 @@ def test_query_supported_pids_uses_generic_pid_query() -> None:
 
     adapter.query_pid.assert_called_once_with(0x00)
     assert response == "4100BF9FB910"
+
+
+def test_adapter_protocol_commands_use_elm_at_commands() -> None:
+    adapter = create_adapter()
+    adapter.send_command = Mock(side_effect=["SAE J1850 PWM", "A1"])
+
+    description = adapter.describe_active_protocol()
+    number = adapter.get_active_protocol_number()
+
+    assert description == "SAE J1850 PWM"
+    assert number == "A1"
+    assert adapter.send_command.call_args_list == [
+        (("ATDP",), {}),
+        (("ATDPN",), {}),
+    ]

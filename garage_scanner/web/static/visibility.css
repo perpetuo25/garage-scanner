@@ -1,0 +1,4 @@
+/* Ensure application state controlled through the hidden attribute wins. */
+[hidden] {
+  display: none !important;
+}

@@ -8,15 +8,18 @@ from garage_scanner.obd.dtc import (
     validate_clear_dtc_response,
 )
 from garage_scanner.obd.freeze_frame import (
+    DEFAULT_FREEZE_FRAME_PIDS,
     parse_freeze_frame_dtc,
     parse_freeze_frame_reading,
 )
 from garage_scanner.obd.live_data import parse_live_data
 from garage_scanner.obd.models import (
+    AdapterDiagnostics,
     OxygenSensorReading,
     ReadinessMonitor,
     ReadinessStatus,
     SensorReading,
+    VehicleInformation,
 )
 from garage_scanner.obd.oxygen_sensors import (
     CONVENTIONAL_OXYGEN_SENSOR_LOCATIONS,
@@ -45,8 +48,10 @@ from garage_scanner.obd.vehicle_info import (
 
 __all__ = [
     "OBDResponseError",
+    "AdapterDiagnostics",
     "NoDataOBDResponseError",
     "DiagnosticTroubleCode",
+    "DEFAULT_FREEZE_FRAME_PIDS",
     "PIDDefinition",
     "PID_DEFINITIONS",
     "CONVENTIONAL_OXYGEN_SENSOR_LOCATIONS",
@@ -54,6 +59,7 @@ __all__ = [
     "ReadinessMonitor",
     "ReadinessStatus",
     "SensorReading",
+    "VehicleInformation",
     "extract_response_data",
     "get_pid_definition",
     "normalize_obd_response",

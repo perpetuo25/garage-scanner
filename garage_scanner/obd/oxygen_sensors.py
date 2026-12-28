@@ -17,6 +17,13 @@ CONVENTIONAL_OXYGEN_SENSOR_LOCATIONS: dict[int, tuple[int, int]] = {
 }
 
 
+def parse_oxygen_sensor_presence(response: str) -> list[int]:
+    """Decode the two-bank sensor location bitmap from Mode 01 PID 13."""
+
+    data = extract_response_data(response=response, service=0x01, pid=0x13)
+    return [0x14 + bit for bit in range(8) if data[0] & (1 << bit)]
+
+
 def parse_conventional_oxygen_sensor(
     response: str,
     pid: int,
@@ -47,5 +54,8 @@ def parse_conventional_oxygen_sensor(
         bank=bank,
         sensor=sensor,
         voltage=data[0] * 0.005,
-        short_term_fuel_trim=(data[1] * 100 / 128) - 100,
+        short_term_fuel_trim=(
+            None if data[1] == 0xFF else (data[1] * 100 / 128) - 100
+        ),
+        raw_response=response,
     )

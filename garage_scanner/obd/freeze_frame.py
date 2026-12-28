@@ -7,6 +7,15 @@ from garage_scanner.obd.response import extract_response_data, normalize_respons
 
 FREEZE_FRAME_SERVICE = 0x02
 FREEZE_FRAME_DTC_PID = 0x02
+DEFAULT_FREEZE_FRAME_PIDS = (
+    0x04,
+    0x05,
+    0x0C,
+    0x0D,
+    0x0F,
+    0x10,
+    0x11,
+)
 
 
 def parse_freeze_frame_dtc(response: str) -> DiagnosticTroubleCode | None:

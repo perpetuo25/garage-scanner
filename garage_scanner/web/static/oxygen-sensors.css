@@ -1,0 +1,28 @@
+.oxygen-continuous {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.oxygen-reading-card {
+  padding: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  min-width: 0;
+}
+
+.oxygen-reading-card strong {
+  display: block;
+  font-size: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.oxygen-reading-card p,
+.oxygen-reading-card summary {
+  font-size: 0.9rem;
+}
+
+.oxygen-reading-card pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

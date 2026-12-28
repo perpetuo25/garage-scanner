@@ -58,6 +58,16 @@ class ELM327:
 
         return self.send_command("ATI")
 
+    def describe_active_protocol(self) -> str:
+        """Return the adapter's description of the active vehicle protocol."""
+
+        return self.send_command("ATDP")
+
+    def get_active_protocol_number(self) -> str:
+        """Return the adapter's active protocol number or automatic selection."""
+
+        return self.send_command("ATDPN")
+
     def _read_response(
         self,
         connection: serial.Serial,

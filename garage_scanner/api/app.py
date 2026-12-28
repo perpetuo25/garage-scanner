@@ -1,13 +1,15 @@
 import asyncio
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request, WebSocket
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.websockets import WebSocketDisconnect
 from pydantic import BaseModel
 
-from garage_scanner.services.scanner import ScannerService
+from garage_scanner.obd.models import ReadinessStatus
+from garage_scanner.services.scanner import ScannerService, ScannerState
 
 
 class ScannerStatusResponse(BaseModel):
@@ -40,8 +42,66 @@ class OxygenSensorReadingResponse(BaseModel):
     bank: int
     sensor: int
     name: str
-    voltage: float
-    short_term_fuel_trim: float
+    voltage: float | None
+    short_term_fuel_trim: float | None
+    status: str
+    raw_response: str | None
+    error: str | None
+    location_confirmed: bool | None
+    presence_response: str | None
+
+
+class ReadinessMonitorResponse(BaseModel):
+    """Represent one OBD readiness monitor returned by the API."""
+
+    name: str
+    supported: bool
+    complete: bool | None
+
+
+class ReadinessStatusResponse(BaseModel):
+    """Represent one OBD readiness status report returned by the API."""
+
+    mil_on: bool
+    diagnostic_trouble_code_count: int
+    ignition_type: str
+    monitors: list[ReadinessMonitorResponse]
+
+
+class ReadinessResponse(BaseModel):
+    """Represent standard readiness reports available from the vehicle."""
+
+    since_clear: ReadinessStatusResponse
+    current_drive: ReadinessStatusResponse | None
+
+
+class VehicleResponse(BaseModel):
+    """Represent vehicle identity information available through standard OBD."""
+
+    vin: str | None
+
+
+class VehicleInformationResponse(BaseModel):
+    """Represent the standard Mode 09 information available from the vehicle."""
+
+    vin: str | None
+    calibration_ids: list[str]
+    calibration_verification_numbers: list[str]
+
+
+class AdapterDiagnosticsResponse(BaseModel):
+    """Represent the active adapter and standard vehicle communication link."""
+
+    adapter_identity: str
+    protocol_description: str
+    protocol_number: str
+
+
+class FreezeFrameResponse(BaseModel):
+    """Represent the available DTC-triggered freeze-frame snapshot."""
+
+    dtc: str | None
+    readings: list[SensorReadingResponse]
 
 
 class LiveDataStreamRequest(BaseModel):
@@ -60,6 +120,18 @@ def create_app(scanner_service: ScannerService | None = None) -> FastAPI:
     app = FastAPI(title="Garage Scanner", version="0.1.0")
     app.state.scanner_service = scanner_service or ScannerService()
     static_directory = Path(__file__).parent.parent / "web" / "static"
+
+    @app.middleware("http")
+    async def disable_interface_cache(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        """Keep the local interface synchronized with the running backend."""
+
+        response = await call_next(request)
+        if request.url.path == "/" or request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/api/status", response_model=ScannerStatusResponse)
     def get_status(request: Request) -> ScannerStatusResponse:
@@ -81,6 +153,9 @@ def create_app(scanner_service: ScannerService | None = None) -> FastAPI:
     @app.post("/api/connect", response_model=ScannerStatusResponse)
     def connect(request: Request) -> ScannerStatusResponse:
         service = _get_scanner_service(request)
+
+        if service.state is ScannerState.READY:
+            return ScannerStatusResponse(state=service.state.value)
 
         try:
             service.connect()
@@ -143,9 +218,113 @@ def create_app(scanner_service: ScannerService | None = None) -> FastAPI:
                 name=reading.name,
                 voltage=reading.voltage,
                 short_term_fuel_trim=reading.short_term_fuel_trim,
+                status=reading.status,
+                raw_response=reading.raw_response,
+                error=reading.error,
+                location_confirmed=reading.location_confirmed,
+                presence_response=reading.presence_response,
             )
             for reading in readings
         ]
+
+    @app.get("/api/readiness", response_model=ReadinessResponse)
+    def get_readiness(request: Request) -> ReadinessResponse:
+        """Return standard OBD readiness monitor reports."""
+
+        service = _get_scanner_service(request)
+
+        try:
+            since_clear, current_drive = service.read_readiness_status()
+        except Exception as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
+        return ReadinessResponse(
+            since_clear=_serialize_readiness_status(since_clear),
+            current_drive=(
+                _serialize_readiness_status(current_drive)
+                if current_drive is not None
+                else None
+            ),
+        )
+
+    @app.get("/api/vehicle", response_model=VehicleResponse)
+    def get_vehicle(request: Request) -> VehicleResponse:
+        """Return the vehicle VIN when it is available through Mode 09."""
+
+        service = _get_scanner_service(request)
+
+        try:
+            vin = service.read_vehicle_identification_number()
+        except Exception as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
+        return VehicleResponse(vin=vin)
+
+    @app.get(
+        "/api/vehicle-information",
+        response_model=VehicleInformationResponse,
+    )
+    def get_vehicle_information(request: Request) -> VehicleInformationResponse:
+        """Return standard Mode 09 identity and calibration information."""
+
+        service = _get_scanner_service(request)
+
+        try:
+            information = service.read_vehicle_information()
+        except Exception as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
+        return VehicleInformationResponse(
+            vin=information.vin,
+            calibration_ids=list(information.calibration_ids),
+            calibration_verification_numbers=list(
+                information.calibration_verification_numbers
+            ),
+        )
+
+    @app.get(
+        "/api/adapter-diagnostics",
+        response_model=AdapterDiagnosticsResponse,
+    )
+    def get_adapter_diagnostics(request: Request) -> AdapterDiagnosticsResponse:
+        """Return adapter identity and the protocol selected for the vehicle."""
+
+        service = _get_scanner_service(request)
+
+        try:
+            diagnostics = service.read_adapter_diagnostics()
+        except Exception as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
+        return AdapterDiagnosticsResponse(
+            adapter_identity=diagnostics.adapter_identity,
+            protocol_description=diagnostics.protocol_description,
+            protocol_number=diagnostics.protocol_number,
+        )
+
+    @app.get("/api/freeze-frame", response_model=FreezeFrameResponse)
+    def get_freeze_frame(request: Request) -> FreezeFrameResponse:
+        """Return the current OBD-II freeze-frame snapshot when available."""
+
+        service = _get_scanner_service(request)
+
+        try:
+            trouble_code, readings = service.read_freeze_frame()
+        except Exception as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
+        return FreezeFrameResponse(
+            dtc=trouble_code.code if trouble_code is not None else None,
+            readings=[
+                SensorReadingResponse(
+                    pid=reading.pid,
+                    name=reading.name,
+                    value=reading.value,
+                    unit=reading.unit,
+                )
+                for reading in readings
+            ],
+        )
 
     @app.get("/api/dtcs")
     def get_dtcs(request: Request) -> dict[str, list[str]]:
@@ -220,3 +399,21 @@ def _get_scanner_service(request: Request | WebSocket) -> ScannerService:
     """Return the scanner service configured for this application instance."""
 
     return request.app.state.scanner_service
+
+
+def _serialize_readiness_status(status: ReadinessStatus) -> ReadinessStatusResponse:
+    """Convert a domain readiness status into its API response model."""
+
+    return ReadinessStatusResponse(
+        mil_on=status.mil_on,
+        diagnostic_trouble_code_count=status.diagnostic_trouble_code_count,
+        ignition_type=status.ignition_type,
+        monitors=[
+            ReadinessMonitorResponse(
+                name=monitor.name,
+                supported=monitor.supported,
+                complete=monitor.complete,
+            )
+            for monitor in status.monitors
+        ],
+    )

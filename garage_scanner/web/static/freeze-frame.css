@@ -1,0 +1,29 @@
+.freeze-frame-card {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 8px 18px var(--shadow);
+}
+
+.freeze-frame-card h2 {
+  margin-bottom: 0.35rem;
+  font-size: 1.2rem;
+}
+
+.freeze-frame-card p:not(.eyebrow) {
+  color: var(--muted);
+  margin-bottom: 0;
+}
+
+.freeze-frame-card > .button {
+  justify-self: start;
+}
+
+.freeze-frame-dtc {
+  color: var(--text) !important;
+  font-weight: 750;
+}

@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 from garage_scanner.elm327 import ELM327
 from garage_scanner.obd import (
     DiagnosticTroubleCode,
+    DEFAULT_FREEZE_FRAME_PIDS,
     NoDataOBDResponseError,
     OBDResponseError,
     ReadinessStatus,
@@ -132,7 +133,7 @@ def read_freeze_frame(adapter: ELM327) -> None:
 
     print(f"Freeze-frame DTC: {trouble_code.code}")
 
-    for pid in DEFAULT_LIVE_DATA_PIDS:
+    for pid in DEFAULT_FREEZE_FRAME_PIDS:
         definition = get_pid_definition(pid)
 
         try:
